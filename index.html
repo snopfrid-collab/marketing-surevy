@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>International Student Consumption Survey · 国际学生消费调查</title>
+<script>window.SURVEY_ENDPOINT="https://script.google.com/macros/s/AKfycbyHSzk9m8woJukp_CLvL3jVQuSkYrZQLRRUO-iFNJInMVbZwor2Ghul_1O_Nwu_jswZ/exec";</script>
 <style>
   :root{
     --primary:#7c5cff; --primary-dark:#6546e8; --bg:#fff8f1; --card:#ffffff;
@@ -332,26 +333,55 @@ function updateProgress(){
   document.getElementById('pbar').style.width = pct+'%';
 }
 
-function submitForm(){
+
+function flattenForSheet(data){
+  const headers=['Timestamp','Language'], values=[new Date().toISOString(), LANG];
+  const push=(h,v)=>{headers.push(h); values.push(v==null||v===''?'':(Array.isArray(v)?v.join('; '):String(v)));};
+  SECTIONS.forEach(sec=>sec.questions.forEach(q=>{
+    const v=data['Q'+q.id];
+    if(q.type==='matrix'){
+      Object.entries(v||{}).forEach(([row,val],i)=>push('Q'+q.id+'_'+(i+1)+'_'+row.slice(0,60), val));
+    } else if(q.id===12){
+      (v||[]).forEach((val,i)=>push('Q12_Rank'+(i+1), val));
+    } else {
+      push('Q'+q.id+'_'+t(q.q).slice(0,60), Array.isArray(v)?v.join('; '):(v||''));
+    }
+  }));
+  return {headers, values};
+}
+async function sendToSheet(data){
+  const payload=flattenForSheet(data);
+  // text/plain avoids CORS preflight; Apps Script reads postData.contents as JSON
+  const res=await fetch(window.SURVEY_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+  return res.text();
+}
+async function submitForm(){
+  const btn=document.getElementById('submitBtn');
+  if(btn){btn.disabled=true; btn.textContent= LANG==='en'?'Sending to the response sheet… 💌':'正在发送到回复表格… 💌';}
   const data = collect();
   const stamp = new Date().toISOString();
-  const langUsed = LANG;
+  let sendStatus = (LANG==='en'?'sent to the owner sheet':'已发送到表格');
+  try{ await sendToSheet(data); }
+  catch(e){ sendStatus = (LANG==='en'?'could not reach the sheet — please use Copy / Download below to send your answers':'无法连接到表格 — 请使用下方复制/下载发送你的回答'); }
   const text = '=== International Student Consumption Survey Response ===\n'
-    + 'Submitted: '+stamp+' | Language: '+langUsed+'\n\n'
+    + 'Submitted: '+stamp+' | Language: '+LANG+' | '+sendStatus+'\n\n'
     + JSON.stringify(data, null, 2);
   document.getElementById('app').innerHTML = `
     <div class="card thankyou">
       <h2>${esc(t(T.thanks))}</h2>
+      <p style="margin-bottom:14px">${LANG==='en'?'✅ Your answers were sent to the survey owner’s Google Sheet. Thank you so much!':'✅ 你的回答已发送到问卷负责人的 Google 表格。非常感谢！'}</p>
       <button class="btn" style="margin-bottom:10px" id="copyBtn">${esc(t(T.copy))}</button>
       <button class="btn" style="background:#3aa655" onclick="downloadTxt()">${esc(t(T.download))}</button>
       <p class="note">${esc(t(INTRO.note))}</p>
     </div>`;
   window._resultText = text; window._lang = LANG; window._T = T;
+  localStorage.removeItem('survey_answers');
   document.getElementById('copyBtn').onclick = ()=>{
     navigator.clipboard.writeText(window._resultText).then(()=>{
       document.getElementById('copyBtn').textContent = '✓ '+ (window._lang==='en'?'Copied!':'已复制！');
     });
   };
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function downloadTxt(){
