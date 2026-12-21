@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>International Student Consumption Survey · 国际学生消费调查</title>
+<style>
+  :root{
+    --primary:#7c5cff; --primary-dark:#6546e8; --bg:#fff8f1; --card:#ffffff;
+    --text:#2b2438; --muted:#7a718c; --border:#ece0ff; --accent:#f1ebff; --warm:#ff8a5b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--text); line-height:1.6;}
+  .topbar{position:sticky; top:0; z-index:10; background:linear-gradient(90deg,#7c5cff,#ff8a5b); color:#fff;
+          padding:12px 16px; display:flex; align-items:center; justify-content:space-between;}
+  .topbar h1{font-size:1rem; font-weight:600;}
+  .lang-switch{display:flex; background:rgba(255,255,255,.2); border-radius:20px; overflow:hidden;}
+  .lang-switch button{border:none; background:transparent; color:#fff; padding:6px 14px;
+                      cursor:pointer; font-size:.85rem;}
+  .lang-switch button.active{background:#fff; color:var(--primary); font-weight:600;}
+  .container{max-width:760px; margin:0 auto; padding:20px 16px 60px;}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:20px;
+        padding:22px; margin-bottom:18px; box-shadow:0 8px 24px rgba(124,92,255,.10); border:1.5px solid var(--border);}
+  .hero{text-align:center; padding:32px 20px;}
+  .hero .badge{display:inline-block; background:var(--accent); color:var(--primary);
+               padding:4px 14px; border-radius:20px; font-size:.8rem; margin-bottom:12px;}
+  .hero h2{font-size:1.5rem; margin-bottom:6px;}
+  .hero p{color:var(--muted); font-size:.95rem;}
+  .hero .meta{margin-top:14px; font-size:.85rem; color:var(--muted);}
+  .section-title{font-size:1.05rem; font-weight:700; color:var(--primary);
+                 border-left:4px solid var(--primary); padding-left:10px; margin:8px 0 4px;}
+  .q{margin-bottom:6px;}
+  .q-text{font-weight:600; margin-bottom:10px;}
+  .q-text .qnum{color:var(--primary); margin-right:6px;}
+  .hint{font-weight:400; color:var(--muted); font-size:.85rem;}
+  .opt{display:block; background:#fff; border:1.5px solid var(--border); border-radius:10px;
+       padding:10px 14px; margin-bottom:8px; cursor:pointer; transition:.15s; font-size:.95rem;}
+  .opt:hover{border-color:var(--primary); background:#f8faff;}
+  .opt input{margin-right:10px; accent-color:var(--primary);}
+  .opt.disabled{opacity:.4; cursor:not-allowed;}
+  .rank-group{margin-bottom:14px;}
+  .opt.checked{border-color:var(--primary); background:var(--accent); font-weight:600;}
+  .other-input, textarea, input[type=text], input[type=email]{
+      width:100%; border:1.5px solid var(--border); border-radius:10px; padding:10px 12px;
+      font-size:.95rem; font-family:inherit; margin-top:6px;}
+  .other-input:focus, textarea:focus{border-color:var(--primary); outline:none;}
+  textarea{min-height:110px; resize:vertical;}
+  table.matrix{width:100%; border-collapse:collapse; font-size:.85rem;}
+  table.matrix th, table.matrix td{border:1px solid var(--border); padding:8px 6px; text-align:center;}
+  table.matrix th{background:var(--accent); color:var(--primary); font-weight:600;}
+  table.matrix td.rowlabel{text-align:left; font-weight:500; background:#fafbfe;}
+  .matrix input{accent-color:var(--primary); width:16px; height:16px; cursor:pointer;}
+  .consent{display:flex; gap:10px; align-items:flex-start; font-size:.95rem;}
+  .consent input{width:18px; height:18px; margin-top:3px; accent-color:var(--primary);}
+  .progress-wrap{position:sticky; top:56px; background:var(--bg); padding:8px 0; z-index:5;}
+  .progress{height:6px; background:var(--border); border-radius:3px; overflow:hidden;}
+  .progress-bar{height:100%; background:var(--primary); width:0%; transition:width .3s;}
+  .btn{display:block; width:100%; padding:14px; border:none; border-radius:20px;
+       background:linear-gradient(90deg,#7c5cff,#ff8a5b); color:#fff; font-size:1.05rem; font-weight:700; cursor:pointer;}
+  .btn:hover{background:var(--primary-dark);}
+  .btn:disabled{background:#a9b7d4; cursor:not-allowed;}
+  .subq{font-size:.85rem; color:var(--muted); margin:8px 0 2px;}
+  .note{font-size:.8rem; color:var(--muted); margin-top:8px; text-align:center;}
+  .thankyou{text-align:center; padding:40px 16px;}
+  .thankyou h2{color:var(--primary); margin-bottom:12px;}
+  @media (max-width:640px){ table.matrix{font-size:.72rem;} .hero h2{font-size:1.2rem;} }
+</style>
+<base target="_blank">
+</head>
+<body>
+<div class="topbar">
+  <h1 data-en="📋 Consumption Survey" data-zh="📋 消费调查问卷">📋 Consumption Survey</h1>
+  <div class="lang-switch">
+    <button id="btnEn" class="active" onclick="setLang('en')">EN</button>
+    <button id="btnZh" onclick="setLang('zh')">中文</button>
+  </div>
+</div>
+<div class="progress-wrap"><div class="progress"><div class="progress-bar" id="pbar"></div></div></div>
+<div class="container" id="app"></div>
+
+<script>
+/* ---------------- Question data (bilingual) ---------------- */
+const SECTIONS = [
+{ key:'A', title:{en:'Section A · Respondent Profile', zh:'A 部分 · 受访者基本情况'}, questions:[
+ {id:1,type:'single',q:{en:'Gender',zh:'性别'},opts:[{en:'Female',zh:'女'},{en:'Male',zh:'男'},{en:'Prefer not to say',zh:'不愿透露'}]},
+ {id:2,type:'single',q:{en:'Age',zh:'年龄'},opts:[{en:'18-22',zh:'18-22岁'},{en:'23-27',zh:'23-27岁'},{en:'28-32',zh:'28-32岁'},{en:'33 or above',zh:'33岁及以上'}]},
+ {id:3,type:'single',q:{en:'Level of study',zh:'学习阶段'},opts:[{en:'Language or non-degree programme',zh:'语言或非学历项目'},{en:'Bachelor',zh:'本科'},{en:'Master',zh:'硕士'},{en:'Doctoral',zh:'博士'}],other:{en:'Other (please specify)',zh:'其他（请注明）'}},
+ {id:4,type:'single',q:{en:'Field of study',zh:'专业领域'},opts:[{en:'Engineering',zh:'工科'},{en:'Business / Economics',zh:'商科/经济'},{en:'Humanities / Social sciences',zh:'人文社科'},{en:'Medicine / Life sciences',zh:'医学/生命科学'},{en:'Arts / Design',zh:'艺术/设计'}],other:{en:'Other',zh:'其他'}},
+ {id:5,type:'single',q:{en:'Region of origin',zh:'来源地区'},opts:[{en:'East Asia',zh:'东亚'},{en:'Southeast Asia',zh:'东南亚'},{en:'South Asia',zh:'南亚'},{en:'Central Asia / Russia',zh:'中亚/俄罗斯'},{en:'Africa',zh:'非洲'},{en:'Europe / North America',zh:'欧洲/北美'},{en:'Latin America',zh:'拉丁美洲'},{en:'Oceania',zh:'大洋洲'}]},
+ {id:6,type:'single',q:{en:'Length of stay in China',zh:'在华时长'},opts:[{en:'Less than 6 months',zh:'少于6个月'},{en:'6-12 months',zh:'6-12个月'},{en:'1-2 years',zh:'1-2年'},{en:'3-4 years',zh:'3-4年'},{en:'More than 4 years',zh:'4年以上'}]}
+]},
+{ key:'B', title:{en:'Section B · Monthly Income and Funding Sources', zh:'B 部分 · 月收入与资金来源'}, questions:[
+ {id:7,type:'multi',q:{en:'Which sources fund your monthly living?',zh:'您每月的生活费用由哪些来源支持？'},opts:[{en:'Scholarship or stipend',zh:'奖学金或助学金'},{en:'Family support',zh:'家庭支持'},{en:'Part-time job or internship',zh:'兼职或实习收入'},{en:'Personal savings',zh:'个人储蓄'},{en:'Government or employer sponsorship',zh:'政府或雇主资助'}],other:{en:'Other',zh:'其他'}},
+ {id:8,type:'single',q:{en:'What is your approximate total monthly income (RMB)?',zh:'您每月的总收入大约为多少（人民币）？'},opts:[{en:'Below 2,000',zh:'2,000元以下'},{en:'2,000-3,499',zh:'2,000-3,499元'},{en:'3,500-4,999',zh:'3,500-4,999元'},{en:'5,000-6,999',zh:'5,000-6,999元'},{en:'7,000-9,999',zh:'7,000-9,999元'},{en:'10,000 or above',zh:'10,000元及以上'}]},
+ {id:9,type:'single',q:{en:'Is your monthly income sufficient to cover your living costs?',zh:'您的月收入是否足以支付生活开销？'},opts:[{en:'Always sufficient, and I can save part of it',zh:'总是足够，还能存下一部分'},{en:'Just sufficient, with little left over',zh:'基本够用，所剩无几'},{en:'Sometimes insufficient, so I have to cut spending',zh:'有时不够，需要削减开支'},{en:'Frequently insufficient',zh:'经常不够'}]}
+]},
+{ key:'C', title:{en:'Section C · Monthly Expenditure', zh:'C 部分 · 每月支出'}, questions:[
+ {id:10,type:'single',q:{en:'What is your approximate total monthly expenditure (RMB)?',zh:'您每月的总支出大约为多少（人民币）？'},opts:[{en:'Below 2,000',zh:'2,000元以下'},{en:'2,000-3,499',zh:'2,000-3,499元'},{en:'3,500-4,999',zh:'3,500-4,999元'},{en:'5,000-6,999',zh:'5,000-6,999元'},{en:'7,000-9,999',zh:'7,000-9,999元'},{en:'10,000 or above',zh:'10,000元及以上'}]},
+ {id:11,type:'matrix',q:{en:'Please estimate your average monthly spending in each category (RMB). Tick one box per row.',zh:'请估计您以下各类别的月均支出（人民币），每行勾选一个选项。'},
+   rows:[{en:'Accommodation (rent, dormitory fees, utilities)',zh:'住宿（房租、宿舍费、水电费）'},
+         {en:'Food and groceries (canteen, cooking, daily food)',zh:'食品和日常饮食（食堂、做饭、日常食物）'},
+         {en:'Dining out, coffee and social meals',zh:'外出就餐、咖啡和社交聚餐'},
+         {en:'Transportation (public transport, taxi, bicycle)',zh:'交通（公共交通、出租车、自行车）'},
+         {en:'Mobile phone, internet and communication',zh:'手机、网络和通讯'},
+         {en:'Clothing, shoes and personal care',zh:'服装、鞋帽和个人护理'},
+         {en:'Books, stationery and study materials',zh:'书籍、文具和学习用品'},
+         {en:'Entertainment, sports and leisure',zh:'娱乐、运动和休闲'},
+         {en:'Health and medical expenses',zh:'健康和医疗支出'},
+         {en:'Travel and trips outside the city',zh:'出城旅行'},
+         {en:'Other expenses (gifts, insurance, etc.)',zh:'其他支出（礼物、保险等）'}],
+   cols:[{en:'None',zh:'无'},{en:'1-499',zh:'1-499元'},{en:'500-999',zh:'500-999元'},{en:'1,000-1,999',zh:'1,000-1,999元'},{en:'2,000 and above',zh:'2,000元及以上'}]},
+ {id:12,type:'rank3',q:{en:'Which three categories account for the largest share of your monthly expenditure? Select one category for each rank.',zh:'哪三类支出占您每月总支出的比重最大？请为每个名次选择一个类别。'},
+   labels:[{en:'1st largest',zh:'第1大'},{en:'2nd largest',zh:'第2大'},{en:'3rd largest',zh:'第3大'}],
+   opts:[{en:'Accommodation',zh:'住宿'},
+         {en:'Food and groceries',zh:'食品和日常饮食'},
+         {en:'Dining out, coffee and social meals',zh:'外出就餐、咖啡和社交聚餐'},
+         {en:'Transportation',zh:'交通'},
+         {en:'Mobile phone, internet and communication',zh:'手机、网络和通讯'},
+         {en:'Clothing, shoes and personal care',zh:'服装、鞋帽和个人护理'},
+         {en:'Books, stationery and study materials',zh:'书籍、文具和学习用品'},
+         {en:'Entertainment, sports and leisure',zh:'娱乐、运动和休闲'},
+         {en:'Health and medical expenses',zh:'健康和医疗支出'},
+         {en:'Travel and trips outside the city',zh:'出城旅行'},
+         {en:'Other expenses',zh:'其他支出'}]},
+ {id:13,type:'single',q:{en:'Compared with the previous semester, has your monthly expenditure changed?',zh:'与上学期相比，您的每月支出有何变化？'},opts:[{en:'Increased significantly',zh:'明显增加'},{en:'Increased slightly',zh:'略有增加'},{en:'Basically unchanged',zh:'基本不变'},{en:'Decreased',zh:'减少了'}]}
+]},
+{ key:'D', title:{en:'Section D · Payment Methods and Shopping Behaviour', zh:'D 部分 · 支付方式与消费行为'}, questions:[
+ {id:14,type:'multi',q:{en:'Which payment methods do you usually use?',zh:'您通常使用哪些支付方式？'},opts:[{en:'Mobile payment (Alipay, WeChat Pay)',zh:'移动支付（支付宝、微信支付）'},{en:'Chinese bank card',zh:'中国银行卡'},{en:'Cash',zh:'现金'},{en:'Campus card',zh:'校园卡'},{en:'International credit or debit card',zh:'国际信用卡或借记卡'}],other:{en:'Other',zh:'其他'}},
+ {id:15,type:'multi',q:{en:'Where do you usually buy daily necessities?',zh:'您通常在哪里购买日常用品？'},opts:[{en:'Shops on or near campus',zh:'校内或校园周边商店'},{en:'Supermarket or hypermarket',zh:'超市或大卖场'},{en:'Online shopping platforms',zh:'网络购物平台'},{en:'Local markets and street shops',zh:'当地市场和街边小店'},{en:'Convenience stores',zh:'便利店'}]},
+ {id:16,type:'single',q:{en:'Do you set a monthly budget for your spending?',zh:'您会为自己设定每月预算吗？'},opts:[{en:'Yes, and I follow it strictly',zh:'会，且严格遵守'},{en:'Yes, but I often exceed it',zh:'会，但经常超支'},{en:'No budget, I spend as needed',zh:'不设预算，按需消费'},{en:'Not sure',zh:'不确定'}]},
+ {id:17,type:'single',q:{en:'How often do you compare prices or look for discounts before buying?',zh:'购买前您多久会比较价格或寻找折扣？'},opts:[{en:'Always',zh:'总是'},{en:'Often',zh:'经常'},{en:'Occasionally',zh:'偶尔'},{en:'Rarely',zh:'很少'},{en:'Never',zh:'从不'}]},
+ {id:18,type:'single',q:{en:'Do you save part of your monthly income?',zh:'您会存下部分月收入吗？'},opts:[{en:'Yes, regularly',zh:'会，经常存'},{en:'Occasionally',zh:'偶尔会存'},{en:'Rarely',zh:'很少存'},{en:'No',zh:'不存'}]}
+]},
+{ key:'E', title:{en:'Section E · Price Sensitivity and Satisfaction', zh:'E 部分 · 价格敏感度与满意度'}, questions:[
+ {id:19,type:'matrix',likert:true,q:{en:'Please indicate how far you agree with each statement (1 = strongly disagree, 5 = strongly agree).',zh:'请对以下陈述表明您的同意程度（1=非常不同意，5=非常同意）。'},
+   rows:[{en:'Prices of daily goods and food in this city are affordable for me.',zh:'本市日常商品和食品的价格对我来说可以接受。'},
+         {en:'My monthly living costs are higher than I expected before arriving.',zh:'我的每月生活成本高于我来华之前的预期。'},
+         {en:'I actively look for discounts, coupons or student offers.',zh:'我会积极寻找折扣、优惠券或学生优惠。'},
+         {en:'Rising prices would force me to change my consumption habits.',zh:'物价上涨会迫使我改变消费习惯。'},
+         {en:'Campus accommodation and canteen services are good value for money.',zh:'校内住宿和食堂服务物有所值。'},
+         {en:'I am satisfied with my current overall living standard.',zh:'我对自己目前的生活水平感到满意。'}],
+   cols:[{en:'1 Strongly disagree',zh:'1 非常不同意'},{en:'2 Disagree',zh:'2 不同意'},{en:'3 Neutral',zh:'3 中立'},{en:'4 Agree',zh:'4 同意'},{en:'5 Strongly agree',zh:'5 非常同意'}]},
+ {id:20,type:'multi',max:2,q:{en:'If your living costs rose by about 10 percent, what would you do first? (Select up to two)',zh:'如果生活成本上涨约10%，您会首先怎么做？（最多选两项）'},opts:[{en:'Reduce dining out',zh:'减少外出就餐'},{en:'Cut entertainment and leisure',zh:'削减娱乐休闲开支'},{en:'Move to cheaper accommodation',zh:'搬到更便宜的住处'},{en:'Buy cheaper brands or substitutes',zh:'购买更便宜的品牌或替代品'},{en:'Reduce travel',zh:'减少旅行'},{en:'Take more part-time work',zh:'增加兼职工作'},{en:'Ask family for more support',zh:'向家人寻求更多支持'}],other:{en:'Other',zh:'其他'}},
+ {id:21,type:'single',q:{en:'Which category causes you the greatest financial pressure each month?',zh:'哪一类支出每月给您带来的经济压力最大？'},opts:[{en:'Accommodation',zh:'住宿'},{en:'Food',zh:'食品'},{en:'Transportation',zh:'交通'},{en:'Communication',zh:'通讯'},{en:'Health and medical',zh:'医疗健康'},{en:'Entertainment and travel',zh:'娱乐和旅行'},{en:'Study materials',zh:'学习用品'},{en:'Other',zh:'其他'}]}
+]},
+{ key:'F', title:{en:'Section F · Difficulties and Suggestions', zh:'F 部分 · 困难与建议'}, questions:[
+ {id:22,type:'multi',q:{en:'What difficulties do you face in managing your monthly spending?',zh:'您在管理每月开支方面遇到哪些困难？'},opts:[{en:'Limited income',zh:'收入有限'},{en:'Unfamiliar with local prices and markets',zh:'不熟悉当地价格和市场'},{en:'Language barrier when shopping or using services',zh:'购物或使用服务时有语言障碍'},{en:'Difficulty with payment methods or bank accounts',zh:'支付方式或银行账户使用困难'},{en:'Lack of budgeting and financial planning skills',zh:'缺乏预算和理财规划能力'},{en:'Unexpected medical or emergency costs',zh:'意外的医疗或紧急支出'},{en:'No particular difficulty',zh:'没有特别的困难'}],other:{en:'Other',zh:'其他'}},
+ {id:23,type:'open',multiline:true,q:{en:'What suggestions would you give to universities or service providers to help international students manage their living costs?',zh:'您对高校或服务机构帮助国际学生管理生活成本有何建议？'}}
+]}
+];
+</script>
+
+<script>
+let LANG = 'en';
+const INTRO = {
+  badge:{en:'Market research · Anonymous academic study',zh:'市场调研 · 匿名学术研究'},
+  title:{en:'Monthly consumption of international students',zh:'国际学生每月消费调查'},
+  subtitle:{en:'Living costs, expenditure structure and consumption behaviour',zh:'生活成本、支出结构与消费行为'},
+  meta:{en:'8–10 minutes · 23 questions · Anonymous',zh:'约8-10分钟 · 23题 · 匿名'},
+  welcome:{en:'👋 Hi there, friend! Thanks so much for taking a few minutes to share your student life experience. This quick, anonymous survey looks at how international students spend money each month. All amounts are in RMB. There are no right or wrong answers — just pick what fits you best!',
+           zh:'👋 你好，朋友！感谢你花几分钟分享你的留学生活体验。本匿名问卷旨在了解国际学生每月的消费情况，所有金额均以人民币计。没有对错，请按最符合你的情况选择即可！'},
+  note:{en:'Your unfinished answers are saved only on this device.',zh:'您未完成的回答仅保存在本设备上。'}
+};
+const T = {
+  submit:{en:'💌 Submit my answers — thank you!',zh:'💌 提交我的回答 — 谢谢！'},
+  thanks:{en:'Thank you for completing the questionnaire!',zh:'感谢您完成本问卷！'},
+  copy:{en:'📋 Copy my answers',zh:'📋 复制我的回答'},
+  download:{en:'⬇️ Download answers (.txt)',zh:'⬇️ 下载回答（.txt）'}
+};
+const t = o => o[LANG];
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+
+function render(){
+  const app = document.getElementById('app');
+  let html = `
+  <div class="card hero">
+    <div class="badge">${esc(t(INTRO.badge))}</div>
+    <h2>${esc(t(INTRO.title))}</h2>
+    <p>${esc(t(INTRO.subtitle))}</p>
+    <div class="meta">${esc(t(INTRO.meta))}</div>
+  </div>
+  <div class="card">
+    <p style="text-align:center; font-size:1.05rem"><strong>${esc(t(INTRO.welcome))}</strong></p>
+    <p class="note" style="margin-top:14px">${esc(t(INTRO.note))}</p>
+  </div>`;
+
+  SECTIONS.forEach(sec=>{
+    html += `<div class="card"><div class="section-title">${esc(t(sec.title))}</div>`;
+    sec.questions.forEach(q=>{ html += renderQuestion(q); });
+    html += `</div>`;
+  });
+
+  html += `<button class="btn" id="submitBtn" onclick="submitForm()">${esc(t(T.submit))}</button>`;
+
+  app.innerHTML = html;
+  restore();
+  updateProgress();
+}
+
+function renderQuestion(q){
+  let h = `<div class="q" id="wrap-q${q.id}"><p class="q-text"><span class="qnum">Q${q.id}</span>${esc(t(q.q))}`;
+  if(q.type==='multi') h += ` <span class="hint">(${LANG==='en'?'Select all that apply':'可多选'})</span>`;
+  h += `</p>`;
+
+  if(q.type==='single' || q.type==='multi'){
+    const inputType = q.type==='single' ? 'radio' : 'checkbox';
+    q.opts.forEach((o,i)=>{
+      h += `<label class="opt"><input type="${inputType}" name="q${q.id}" value="${i}"
+        ${q.type==='multi'&&q.max?`data-max="${q.max}" data-qid="${q.id}" onchange="limitMulti(this)"`:''}
+        onchange="mark(this);save()"> ${esc(t(o))}</label>`;
+    });
+    if(q.other){
+      h += `<label class="opt"><input type="${inputType}" name="q${q.id}" value="__other__" onchange="mark(this);save()"> ${esc(t(q.other))}</label>`;
+      h += `<input type="text" class="other-input" id="q${q.id}_other" placeholder="${esc(t(q.other))}" oninput="save()">`;
+    }
+  }
+  else if(q.type==='matrix'){
+    h += `<div style="overflow-x:auto"><table class="matrix"><tr><th></th>`;
+    q.cols.forEach(c=> h+=`<th>${esc(t(c))}</th>`);
+    h += `</tr>`;
+    q.rows.forEach((r,ri)=>{
+      h += `<tr><td class="rowlabel">${esc(t(r))}</td>`;
+      q.cols.forEach((c,ci)=>{
+        h += `<td><input type="radio" name="q${q.id}_r${ri}" value="${ci}" onchange="save()"></td>`;
+      });
+      h += `</tr>`;
+    });
+    h += `</table></div>`;
+  }
+  else if(q.type==='rank3'){
+    q.labels.forEach((l,i)=>{
+      h += `<div class="rank-group"><p class="subq"><strong>${esc(t(l))}</strong></p>`;
+      q.opts.forEach((o,oi)=>{
+        h += `<label class="opt"><input type="radio" name="q${q.id}_${i}" value="${oi}" onchange="mark(this);syncRank(${q.id});save()"> ${esc(t(o))}</label>`;
+      });
+      h += `</div>`;
+    });
+  }
+  else if(q.type==='open'){
+    h += `<textarea id="q${q.id}" oninput="save()"></textarea>`;
+  }
+  h += `</div>`;
+  return h;
+}
+
+function mark(el){
+  if(el.type==='radio'){
+    (el.closest('.rank-group')||el.closest('.q')).querySelectorAll('.opt').forEach(o=>o.classList.remove('checked'));
+  }
+  el.closest('.opt').classList.toggle('checked', el.checked);
+}
+
+function syncRank(qid){
+  const q = SECTIONS.flatMap(s=>s.questions).find(x=>x.id===qid);
+  const picked = q.labels.map((l,i)=>{
+    const c = document.querySelector(`input[name="q${qid}_${i}"]:checked`);
+    return c ? c.value : null;
+  });
+  q.labels.forEach((l,i)=>{
+    document.querySelectorAll(`input[name="q${qid}_${i}"]`).forEach(inp=>{
+      const taken = picked.some((p,pi)=>pi!==i && p===inp.value);
+      inp.disabled = taken;
+      inp.closest('.opt').classList.toggle('disabled', taken);
+    });
+  });
+}
+
+function limitMulti(el){
+  const max = parseInt(el.dataset.max), qid = el.dataset.qid;
+  const boxes = document.querySelectorAll(`input[name="q${qid}"]:checked`);
+  if(boxes.length > max){ el.checked = false; el.closest('.opt').classList.remove('checked'); }
+}
+
+function collect(){
+  const data = {};
+  SECTIONS.forEach(sec=> sec.questions.forEach(q=>{
+    if(q.type==='single' || q.type==='multi'){
+      const sel = [...document.querySelectorAll(`input[name="q${q.id}"]:checked`)].map(i=>{
+        return i.value==='__other__' ? 'Other: '+(document.getElementById(`q${q.id}_other`).value||'(blank)') : t(q.opts[+i.value]);
+      });
+      data['Q'+q.id] = sel;
+    } else if(q.type==='matrix'){
+      const rowVals = {};
+      q.rows.forEach((r,ri)=>{
+        const c = document.querySelector(`input[name="q${q.id}_r${ri}"]:checked`);
+        rowVals[t(r)] = c ? (q.likert ? (+c.value+1) : t(q.cols[+c.value])) : null;
+      });
+      data['Q'+q.id] = rowVals;
+    } else if(q.type==='rank3'){
+      data['Q'+q.id] = q.labels.map((l,i)=>{
+        const c = document.querySelector(`input[name="q${q.id}_${i}"]:checked`);
+        return c ? t(q.opts[+c.value]) : '';
+      });
+    } else if(q.type==='open'){
+      data['Q'+q.id] = document.getElementById('q'+q.id).value;
+    }
+  }));
+  return data;
+}
+
+function save(){ try{localStorage.setItem('survey_answers', JSON.stringify(collect()));}catch(e){} updateProgress(); }
+
+function restore(){
+  const raw = localStorage.getItem('survey_answers');
+  if(!raw) return;
+  const d = JSON.parse(raw);
+  // Simple restore for open fields & other-inputs
+  for(const k in d){
+    if(k==='email_optional') continue;
+    const id = k.replace('Q','');
+    const q = SECTIONS.flatMap(s=>s.questions).find(x=>x.id==id);
+    if(!q) continue;
+    if(q.type==='open') document.getElementById('q'+id).value = d[k];
+  }
+}
+
+function answeredCount(){
+  const d = collect(); let n = 0;
+  SECTIONS.forEach(sec=> sec.questions.forEach(q=>{
+    const v = d['Q'+q.id];
+    if(Array.isArray(v) && v.some(x=>x!==''&&x!==null)) n++;
+    else if(typeof v==='string' && v.trim()) n++;
+    else if(v && typeof v==='object' && Object.values(v).some(x=>x!==null&&x!=='')) n++;
+  }));
+  return n;
+}
+
+function updateProgress(){
+  const pct = Math.round(answeredCount()/23*100);
+  document.getElementById('pbar').style.width = pct+'%';
+}
+
+function submitForm(){
+  const data = collect();
+  const stamp = new Date().toISOString();
+  const langUsed = LANG;
+  const text = '=== International Student Consumption Survey Response ===\n'
+    + 'Submitted: '+stamp+' | Language: '+langUsed+'\n\n'
+    + JSON.stringify(data, null, 2);
+  document.getElementById('app').innerHTML = `
+    <div class="card thankyou">
+      <h2>${esc(t(T.thanks))}</h2>
+      <button class="btn" style="margin-bottom:10px" id="copyBtn">${esc(t(T.copy))}</button>
+      <button class="btn" style="background:#3aa655" onclick="downloadTxt()">${esc(t(T.download))}</button>
+      <p class="note">${esc(t(INTRO.note))}</p>
+    </div>`;
+  window._resultText = text; window._lang = LANG; window._T = T;
+  document.getElementById('copyBtn').onclick = ()=>{
+    navigator.clipboard.writeText(window._resultText).then(()=>{
+      document.getElementById('copyBtn').textContent = '✓ '+ (window._lang==='en'?'Copied!':'已复制！');
+    });
+  };
+}
+
+function downloadTxt(){
+  const blob = new Blob([window._resultText], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'survey_response.txt';
+  a.click();
+}
+
+function setLang(l){
+  LANG = l;
+  document.getElementById('btnEn').classList.toggle('active', l==='en');
+  document.getElementById('btnZh').classList.toggle('active', l==='zh');
+  document.documentElement.lang = l==='zh' ? 'zh' : 'en';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
